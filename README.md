@@ -1,5 +1,5 @@
--- Wang Script v7.3 LITE (60FPS / iPhone 17e) | TPS Street Soccer
--- Auto: 60 FPS cap (17e is 60Hz), physics tweaks. No extra options.
+-- Wang Script v7.3 LITE (60FPS / iPhone 13) | TPS Street Soccer
+-- Auto: 60 FPS cap, network flags, FPS boost. No extra options.
 
 local Players          = game:GetService("Players")
 local RunService       = game:GetService("RunService")
@@ -19,9 +19,9 @@ local function trackConn(conn)
 end
 
 -- ============================================================
--- AUTO PERFORMANCE (iPhone 17e / 60Hz tuned, runs instantly)
+-- AUTO PERFORMANCE (iPhone 13 / 60Hz tuned, runs instantly)
 -- ============================================================
-if setfpscap then pcall(function() setfpscap(60) end) end          -- iPhone 17e = 60Hz screen
+if setfpscap then pcall(function() setfpscap(60) end) end          -- iPhone 13 = 60Hz screen
 pcall(function() settings().Physics.AllowSleep = false end)
 pcall(function() settings().Physics.PhysicsEnvironmentalThrottle = Enum.EnviromentalPhysicsThrottle.Disabled end)
 if sethiddenproperty then
@@ -32,6 +32,22 @@ if setfflag then
     pcall(function() setfflag("S2PhysicsSenderRate", "250") end)
     pcall(function() setfflag("DFIntS2PhysicsSenderRate", "250") end)
 end
+-- FPS boost (lighting + particles) auto-on
+local savedGlobalShadows = Lighting.GlobalShadows
+Lighting.GlobalShadows = false
+local savedFog = Lighting.FogEnd
+Lighting.FogEnd = 100000
+task.spawn(function()
+    for _, v in ipairs(Workspace:GetDescendants()) do
+        if v:IsA("ParticleEmitter") or v:IsA("Smoke") or v:IsA("Fire") or v:IsA("Sparkles")
+            or v:IsA("PointLight") or v:IsA("SurfaceLight") or v:IsA("SpotLight") then
+            v.Enabled = false
+        elseif v:IsA("BasePart") then
+            v.CastShadow = false
+        end
+        task.wait() -- chunked, no hitch
+    end
+end)
 
 local pgui = lplr:FindFirstChildOfClass("PlayerGui") or lplr:WaitForChild("PlayerGui", 10)
 if not pgui then pgui = lplr:WaitForChild("PlayerGui") end
@@ -643,6 +659,8 @@ _G.WangScriptCleanup = function()
     activeTrack = nil
     destroyMoss()
     destroyAirPlatform()
+    Lighting.GlobalShadows = savedGlobalShadows
+    Lighting.FogEnd = savedFog
     for _, c in ipairs(masterConnections) do
         if c.Connected then c:Disconnect() end
     end
